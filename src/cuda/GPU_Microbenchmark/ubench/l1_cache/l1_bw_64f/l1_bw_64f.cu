@@ -53,16 +53,17 @@ __global__ void l1_bw(uint64_t *startClk, uint64_t *stopClk, double *dsink,
   // load data from l1 cache and accumulate
   for (uint32_t j = 0; j < REPEAT_TIMES; j++)
   {
-    double *ptr = posArray + ((tid + (j * warpSize * 2)) % ARRAY_SIZE);
+    uint32_t index = (tid + (j * warpSize * 2)) % ARRAY_SIZE;
     asm volatile("{\t\n"
                  ".reg .f64 data<2>;\n\t"
-                 "ld.global.ca.f64 data0, [%2+0];\n\t"
-                 "ld.global.ca.f64 data1, [%2+256];\n\t"
+                 "ld.global.ca.f64 data0, [%2];\n\t"
+                 "ld.global.ca.f64 data1, [%3];\n\t"
                  "add.f64 %0, data0, %0;\n\t"
                  "add.f64 %1, data1, %1;\n\t"
                  "}"
                  : "+d"(sink0), "+d"(sink1)
-                 : "l"(ptr)
+                 : "l"(&posArray[index]),
+                   "l"(&posArray[(index + warpSize) % ARRAY_SIZE])
                  : "memory");
   }
 

@@ -74,7 +74,7 @@ __global__ void l2_hit_lat(uint32_t *startClk, uint32_t *stopClk,
   }
 }
 
-int l2_hit_lat(int argc,char * argv[]) {
+float l2_hit_lat(int argc,char * argv[]) {
 
 
   
