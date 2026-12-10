@@ -1,7 +1,6 @@
 
-// This benchmark measures the kernel overhead as linear function a + Xb where X
-// is the number of launched TBs, a is kernel launch latency and b is TB launch
-// latency
+// Report the CUDA event stream interval around an empty kernel. This does not
+// isolate the extra kernel launch cycles expected by the simulator.
 
 #include <cuda.h>
 #include <iostream>
@@ -68,16 +67,16 @@ int main(int argc, char *argv[])
   gpuErrchk(cudaMalloc(&dsink_g, THREADS_NUM * sizeof(uint64_t)));
 
   cudaEvent_t start, stop;
-  cudaEventCreate(&start);
-  cudaEventCreate(&stop);
-  cudaEventRecord(start);
+  gpuErrchk(cudaEventCreate(&start));
+  gpuErrchk(cudaEventCreate(&stop));
+  gpuErrchk(cudaEventRecord(start));
 
   kernel_lat_1TB<<<1, THREADS_NUM>>>(startClk_g, stopClk_g, posArray_g,
                                      dsink_g);
 
   gpuErrchk(cudaPeekAtLastError());
-  cudaEventRecord(stop);
-  cudaEventSynchronize(stop);
+  gpuErrchk(cudaEventRecord(stop));
+  gpuErrchk(cudaEventSynchronize(stop));
 
   /*
   kernel_lat_2TB<<<2,THREADS_NUM>>>(startClk_g, stopClk_g, posArray_g, dsink_g);
@@ -125,18 +124,17 @@ int main(int argc, char *argv[])
                        cudaMemcpyDeviceToHost));
 
   float milliseconds = 0;
-  cudaEventElapsedTime(&milliseconds, start, stop);
+  gpuErrchk(cudaEventElapsedTime(&milliseconds, start, stop));
 
-  // float lat = (milliseconds * 1000 * CLK_FREQUENCY) / 3;
-  std::cout << "Kernel Launch Latency = " << 5000 << " cycles\n";
-  std::cout << "The reported latency above can be slightly higher than real. "
-               "For accurate evaultion using nvprof event, exmaple: make "
-               "events ./kernel_lat\n";
+  std::cout << "Empty-kernel CUDA event stream interval = "
+            << milliseconds * 1000 << " us\n";
+  std::cout << "This interval includes stream event and host submission effects; "
+               "it does not identify the simulator's extra launch cycles.\n";
 
   if (ACCEL_SIM_MODE)
   {
     std::cout << "\n//Accel_Sim config: \n";
-    std::cout << "-gpgpu_kernel_launch_latency  " << (unsigned)(5000)
+    std::cout << "// -gpgpu_kernel_launch_latency is not calibrated by this benchmark."
               << std::endl;
   }
 

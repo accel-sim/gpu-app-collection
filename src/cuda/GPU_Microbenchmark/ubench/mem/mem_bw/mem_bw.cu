@@ -151,7 +151,6 @@ int main(int argc, char *argv[])
   printf("Mem BW= %f (Byte/Clk)\n", mem_bw);
   printf("Mem BW= %f (GB/sec)\n", (float)N / milliseconds / 1e6);
   printf("Max Theortical Mem BW= %f (GB/sec)\n", max_bw);
-  printf("Mem Efficiency = %f %%\n", (mem_bw / max_bw) * 100);
 
   printf("Total Clk number = %u \n", stopClk[0] - startClk[0]);
 }

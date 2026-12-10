@@ -57,20 +57,23 @@ __global__ void l1_bw(uint64_t *__restrict__ startClk,
   // load data from l1 cache and accumulate
   for (uint32_t j = 0; j < REPEAT_TIMES; j++)
   {
-    // float* ptr = posArray + ((tid + (j*warpSize*4))%ARRAY_SIZE);
+    uint32_t index = (tid + (j * warpSize * 4)) % ARRAY_SIZE;
     asm volatile("{\t\n"
                  ".reg .f32 data<4>;\n\t"
-                 "ld.global.ca.f32 data0, [%4+0];\n\t"
-                 "ld.global.ca.f32 data1, [%4+128];\n\t"
-                 "ld.global.ca.f32 data2, [%4+256];\n\t"
-                 "ld.global.ca.f32 data3, [%4+384];\n\t"
+                 "ld.global.ca.f32 data0, [%4];\n\t"
+                 "ld.global.ca.f32 data1, [%5];\n\t"
+                 "ld.global.ca.f32 data2, [%6];\n\t"
+                 "ld.global.ca.f32 data3, [%7];\n\t"
                  "add.f32 %0, data0, %0;\n\t"
                  "add.f32 %1, data1, %1;\n\t"
                  "add.f32 %2, data2, %2;\n\t"
                  "add.f32 %3, data3, %3;\n\t"
                  "}"
                  : "+f"(sink0), "+f"(sink1), "+f"(sink2), "+f"(sink3)
-                 : "l"(&posArray[(tid + (j * warpSize * 4)) % ARRAY_SIZE])
+                 : "l"(&posArray[index]),
+                   "l"(&posArray[(index + warpSize) % ARRAY_SIZE]),
+                   "l"(&posArray[(index + 2 * warpSize) % ARRAY_SIZE]),
+                   "l"(&posArray[(index + 3 * warpSize) % ARRAY_SIZE])
                  : "memory");
   }
 

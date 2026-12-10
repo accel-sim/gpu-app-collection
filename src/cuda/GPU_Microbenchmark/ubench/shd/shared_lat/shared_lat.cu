@@ -26,7 +26,7 @@ __global__ void shared_lat(uint32_t *startClk, uint32_t *stopClk,
   __shared__ uint64_t s[SHARED_MEM_SIZE]; // static shared memory
 
   // one thread to initialize the pointer-chasing array
-  for (uint32_t i = uid; i < (SHARED_MEM_SIZE - stride); i += n_threads)
+  for (uint32_t i = uid; i < SHARED_MEM_SIZE; i += n_threads)
     s[i] = (i + stride) % SHARED_MEM_SIZE;
 
   if (uid == 0)

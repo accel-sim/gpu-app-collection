@@ -32,10 +32,13 @@ __global__ void mem_lat(uint32_t *startClk, uint32_t *stopClk,
        i += blockDim.x * gridDim.x)
     posArray[i] = (uint64_t)(posArray + i + THREADS_NUM);
 
-  if (uid < THREADS_NUM) { // only THREADS_NUM has to be active here
-
+  if (uid < THREADS_NUM) {
     // initialize the tail to reference to the head of the array
-    posArray[MEM_ARRAY_SIZE - (THREADS_NUM - tid)] = (uint64_t)posArray + tid;
+    posArray[MEM_ARRAY_SIZE - THREADS_NUM + uid] = (uint64_t)(posArray + uid);
+  }
+  __syncthreads();
+
+  if (uid < THREADS_NUM) { // only THREADS_NUM has to be active here
 
     uint64_t *ptr = posArray + tid;
     uint64_t ptr1, ptr0;
@@ -48,9 +51,6 @@ __global__ void mem_lat(uint32_t *startClk, uint32_t *stopClk,
                  : "=l"(ptr1)
                  : "l"(ptr)
                  : "memory");
-
-    // synchronize all threads
-    asm volatile("bar.sync 0;");
 
     uint32_t start = 0;
     uint32_t stop = 0;
@@ -115,7 +115,8 @@ float mem_lat(int argc,char* argv[]) {
                        cudaMemcpyDeviceToHost));
   gpuErrchk(cudaMemcpy(dsink, dsink_g, THREADS_NUM * sizeof(uint64_t),
                        cudaMemcpyDeviceToHost));
-  float lat = (float)(stopClk[0] - startClk[0]) / (float)(ITERS / THREADS_NUM);
+  float lat = (float)(stopClk[0] - startClk[0]) /
+              (float)((ITERS - THREADS_NUM) / THREADS_NUM);
   printf("Mem latency = %12.4f cycles \n", lat);
   printf("Total Clk number = %u \n", stopClk[0] - startClk[0]);
 

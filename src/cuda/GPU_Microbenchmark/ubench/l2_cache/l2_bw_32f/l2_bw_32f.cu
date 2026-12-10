@@ -96,11 +96,12 @@ int main(int argc, char *argv[])
     }
   }
 
+  config.BLOCKS_NUM = config.SM_NUMBER * 2; // 2 blocks per SM
+  config.TOTAL_THREADS = config.BLOCKS_NUM * config.THREADS_PER_BLOCK;
+
   unsigned ARRAY_SIZE = config.TOTAL_THREADS + repeat_times * config.WARP_SIZE;
   assert(ARRAY_SIZE * sizeof(float) <
          config.L2_SIZE); // Array size must not exceed L2 size
-
-  config.BLOCKS_NUM = config.SM_NUMBER * 2; // 2 blocks per SM
 
   uint64_t *startClk = (uint64_t *)malloc(config.TOTAL_THREADS * sizeof(uint64_t));
   uint64_t *stopClk = (uint64_t *)malloc(config.TOTAL_THREADS * sizeof(uint64_t));

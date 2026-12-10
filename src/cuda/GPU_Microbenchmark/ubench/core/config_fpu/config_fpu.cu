@@ -21,7 +21,10 @@ int main(int argc, char *argv[])
     unsigned throughput_per_SM = round_up_2n(flops / 2);
     float throughput_per_sched = (float)throughput_per_SM / WARP_SCHEDS_PER_SM;
 
-    unsigned init = config.WARP_SIZE / throughput_per_sched;
+    // Initiation intervals are whole cycles, including when the measured peak overshoots.
+    unsigned init = (unsigned)ceil(config.WARP_SIZE / throughput_per_sched);
+    if (init == 0)
+      init = 1;
 
     std::cout << "\n//Accel_Sim config: \n";
     std::cout << "-gpgpu_num_sp_units " << WARP_SCHEDS_PER_SM << std::endl;
